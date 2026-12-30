@@ -1,1 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Rekening & E-Wallet</title>
+    <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white max-w-md w-full rounded-2xl shadow-lg p-6">
+        <h1 class="text-xl font-bold text-slate-800 mb-1">Cek Rekening & E-Wallet</h1>
+        <p class="text-sm text-slate-500 mb-6">Validasi nama pemilik akun secara instan</p>
+
+        <!-- Pilihan Jenis Layanan -->
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-slate-700 mb-2">Pilih Bank / E-Wallet</label>
+            <select id="provider" class="w-full border border-slate-300 rounded-lg p-2.5 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <optgroup label="Bank">
+                    <option value="BCA">Bank Central Asia (BCA)</option>
+                    <option value="BRI">Bank Rakyat Indonesia (BRI)</option>
+                    <option value="MANDIRI">Bank Mandiri</option>
+                    <option value="BNI">Bank Negara Indonesia (BNI)</option>
+                    <option value="PERMATA">Bank Permata</option>
+                </optgroup>
+                <optgroup label="E-Wallet">
+                    <option value="DANA">DANA</option>
+                    <option value="OVO">OVO</option>
+                    <option value="GOPAY">GoPay</option>
+                    <option value="SHOPEEPAY">ShopeePay</option>
+                    <option value="LINKAJA">LinkAja</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <!-- Input Nomor Rekening / HP -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-slate-700 mb-2">Nomor Rekening / Nomor HP</label>
+            <input type="number" id="accountNumber" placeholder="Contoh: 081234567890" 
+                   class="w-full border border-slate-300 rounded-lg p-2.5 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+
+        <!-- Tombol Cek -->
+        <button onclick="cekRekening()" id="btnCek" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition duration-200">
+            Cek Sekarang
+        </button>
+
+        <!-- Kotak Hasil -->
+        <div id="resultBox" class="hidden mt-6 p-4 rounded-xl border">
+            <p class="text-xs font-semibold uppercase tracking-wider mb-1" id="resultStatus"></p>
+            <p class="text-lg font-bold text-slate-800" id="resultName"></p>
+            <p class="text-sm text-slate-600 mt-1" id="resultDetail"></p>
+        </div>
+    </div>
+
+    <script>
+        async function cekRekening() {
+            const provider = document.getElementById('provider').value;
+            const accountNumber = document.getElementById('accountNumber').value.trim();
+            const btn = document.getElementById('btnCek');
+            const resultBox = document.getElementById('resultBox');
+
+            if (!accountNumber) {
+                alert('Silakan masukkan nomor rekening atau nomor HP terlebih dahulu.');
+                return;
+            }
+
+            // Ubah status tombol saat memproses
+            btn.disabled = true;
+            btn.innerText = 'Memeriksa...';
+            resultBox.classList.add('hidden');
+
+            try {
+                // Memanggil backend Vercel di /api/cek
+                const response = await fetch('/api/cek', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider, accountNumber })
+                });
+
+                const data = await response.json();
+
+                resultBox.classList.remove('hidden', 'bg-green-50', 'border-green-200', 'bg-red-50', 'border-red-200');
+                
+                if (data.success) {
+                    resultBox.classList.add('bg-green-50', 'border-green-200');
+                    document.getElementById('resultStatus').className = 'text-xs font-semibold uppercase tracking-wider mb-1 text-green-700';
+                    document.getElementById('resultStatus').innerText = '✓ Akun Terdaftar';
+                    document.getElementById('resultName').innerText = data.accountName;
+                    document.getElementById('resultDetail').innerText = `${provider} - ${accountNumber}`;
+                } else {
+                    resultBox.classList.add('bg-red-50', 'border-red-200');
+                    document.getElementById('resultStatus').className = 'text-xs font-semibold uppercase tracking-wider mb-1 text-red-700';
+                    document.getElementById('resultStatus').innerText = '✕ Tidak Ditemukan';
+                    document.getElementById('resultName').innerText = 'Nomor Tidak Terdaftar';
+                    document.getElementById('resultDetail').innerText = data.message || 'Pastikan nomor dan tujuan sudah benar.';
+                }
+            } catch (error) {
+                alert('Terjadi kesalahan koneksi ke server.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Cek Sekarang';
+            }
+        }
+    </script>
+</body>
+</html>
 
